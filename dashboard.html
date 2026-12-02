@@ -112,20 +112,21 @@ let RECS=sampleOn()?buildDemo():[],tab='ov',month=TODAY.slice(0,7),fRep='',fReg=
 const inMonth=r=>r.workDate.slice(0,7)===month,repOf=n=>REPS.find(s=>s.nick===n)||{nick:n,full:n};
 const late=r=>r.lateDays?'<span class="badge b-late">ส่งสาย '+r.lateDays+' วัน</span>':'';
 function repOpts(sel,all){return (all?'<option value="">ผู้แทนทุกคน</option>':'')+REGS.map(g=>'<optgroup label="'+g+'">'+REPS.filter(s=>s.region===g).map(s=>'<option value="'+esc(s.nick)+'"'+(s.nick===sel?' selected':'')+'>'+esc(s.full+(s.nick?' ('+s.nick+')':''))+'</option>').join('')+'</optgroup>').join('');}
+let ovWk=null;function setMonth(m){month=m;ovWk=null;var sm=document.getElementById('selMonth');if(sm)sm.value=m;go(tab);}function ovWeekStart(){if(ovWk)return ovWk;if(month===TODAY.slice(0,7))return monOf(TODAY);var d=new Date(+month.slice(0,4),+month.slice(5),0);return monOf(month+'-'+String(d.getDate()).padStart(2,'0'));}function mBar(){var ms=[].slice.call((document.getElementById('selMonth')||{options:[]}).options).map(function(o){return o.value;}).sort();return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px"><b style="margin-right:4px">📅 เลือกเดือน</b>'+ms.map(function(m){var on=m===month;return '<button class="btn" data-mbar="'+m+'" style="'+(on?'background:var(--brand);color:#fff;border-color:var(--brand)':'')+'">'+MONF[+m.slice(5)-1]+' '+(+m.slice(0,4)+543)+'</button>';}).join('')+'</div>';}function bindMBar(){document.querySelectorAll('[data-mbar]').forEach(function(b){b.onclick=function(){setMonth(b.dataset.mbar);};});var p=document.getElementById('ovPrev'),n=document.getElementById('ovNext'),t=document.getElementById('ovNow');if(p)p.onclick=function(){ovWk=addD(ovWeekStart(),-7);go('ov');};if(n)n.onclick=function(){ovWk=addD(ovWeekStart(),7);go('ov');};if(t)t.onclick=function(){setMonth(TODAY.slice(0,7));};}
 function vOverview(){
   const m=RECS.filter(inMonth),reps=new Set(m.map(r=>r.rep)),hos=new Set(m.map(r=>r.hospital)),lt=m.filter(r=>r.lateDays).length,today=RECS.filter(r=>r.workDate===TODAY);
-  const ws=monOf(TODAY),days=Array.from({length:7},(_,i)=>addD(ws,i));
-  let h='<div class="cards"><div class="kpi"><div class="l">รายงานเดือนนี้</div><div class="v">'+m.length+'</div><div class="s">จากผู้แทน '+reps.size+' / '+REPS.length+' คน</div></div>'+
-    '<div class="kpi"><div class="l">โรงพยาบาลที่ไป</div><div class="v">'+hos.size+'</div><div class="s">ไม่นับซ้ำ (เดือนนี้)</div></div>'+
+  const ws=ovWeekStart(),days=Array.from({length:7},(_,i)=>addD(ws,i)),isNow=days.includes(TODAY),mN=MONF[+month.slice(5)-1];
+  let h='<div class="cards"><div class="kpi"><div class="l">รายงานเดือน '+mN+'</div><div class="v">'+m.length+'</div><div class="s">จากผู้แทน '+reps.size+' / '+REPS.length+' คน</div></div>'+
+    '<div class="kpi"><div class="l">โรงพยาบาลที่ไป</div><div class="v">'+hos.size+'</div><div class="s">ไม่นับซ้ำ (เดือน '+mN+')</div></div>'+
     '<div class="kpi"><div class="l">ส่งวันนี้</div><div class="v">'+new Set(today.map(r=>r.rep)).size+'</div><div class="s">คน · '+today.length+' รายงาน</div></div>'+
-    '<div class="kpi"><div class="l">ส่งสาย (เขียนย้อนหลัง)</div><div class="v" style="color:var(--late)">'+lt+'</div><div class="s">รายงาน · เดือนนี้</div></div></div>';
-  h+='<div class="box"><h3>ส่งรายงานสัปดาห์นี้ ('+thD(days[0])+' – '+thD(days[6])+')</h3><table><tr><th>ผู้แทน</th>'+days.map(k=>'<th class="n">'+thD(k).split(' ').slice(0,2).join(' ')+'</th>').join('')+'<th class="n">เดือนนี้</th></tr>';
+    '<div class="kpi"><div class="l">ส่งสาย (เขียนย้อนหลัง)</div><div class="v" style="color:var(--late)">'+lt+'</div><div class="s">รายงาน · เดือน '+mN+'</div></div></div>';
+  h+='<div class="box"><h3 style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span>ส่งรายงาน'+(isNow?'สัปดาห์นี้':'รายสัปดาห์')+' ('+thD(days[0])+' – '+thD(days[6])+')</span><button class="btn" id="ovPrev">◀ สัปดาห์ก่อน</button><button class="btn" id="ovNext">สัปดาห์ถัดไป ▶</button>'+(isNow?'':'<button class="btn" id="ovNow">กลับสัปดาห์นี้</button>')+'</h3><table><tr><th>ผู้แทน</th>'+days.map(k=>'<th class="n">'+thD(k).split(' ').slice(0,2).join(' ')+'</th>').join('')+'<th class="n">เดือน<br>'+mN+'</th></tr>';
   REGS.forEach(g=>{const list=REPS.filter(s=>s.region===g);if(!list.length)return;h+='<tr class="reg"><td colspan="9">'+g+' ('+list.length+' คน)</td></tr>';
     list.forEach(s=>{h+='<tr class="click" data-rep="'+esc(s.nick)+'"><td><b>'+esc(s.full+(s.nick?' ('+s.nick+')':''))+'</b></td>'+days.map(k=>{const it=RECS.filter(r=>r.rep===s.nick&&r.workDate===k),dd=kd(k).getDay();
         if(k>TODAY)return '<td class="n"></td>';if(it.length)return '<td class="n"><span class="chip '+(it.some(r=>r.lateDays)?'c-late':'c-ok')+'">'+it.length+'</span></td>';
         return '<td class="n">'+(dd===0||dd===6?'<span class="chip c-no">หยุด</span>':'<span class="chip c-off">–</span>')+'</td>';}).join('')+'<td class="n">'+(RECS.filter(r=>r.rep===s.nick&&inMonth(r)).length||'')+'</td></tr>';});});
   h+='</table><div style="font-size:11.5px;color:var(--mut);margin-top:6px;line-height:2"><span class="chip c-ok">2</span> = ส่งตรงวัน · <span class="chip c-late">2</span> = ส่งสาย (ส่งย้อนหลัง หลังวันที่ทำงาน) · <span class="chip c-off">–</span> = ไม่มีรายงาน · <span class="chip c-no">หยุด</span> = เสาร์–อาทิตย์ · ตัวเลข = จำนวนรายงาน · แตะชื่อเพื่ออ่านรายงานของคนนั้น</div></div>';
-  $('#view').innerHTML=h;
+  $('#view').innerHTML=mBar()+h;bindMBar();
   document.querySelectorAll('[data-rep]').forEach(tr=>tr.onclick=()=>{fRep=tr.dataset.rep;go('rp');});
 }
 let fFlag=false;   // 🚩 กรองเฉพาะรายงานมีธง (KOPASS)
@@ -167,7 +168,7 @@ function navBack(){if(NAVST.length)history.back();}
 function navHome(){if(NAVST.length)history.go(-NAVST.length);else{NAVSKIP=true;go('ov');navPaint();}}
 setTimeout(navPaint,0);
 function months(){const s=$('#selMonth');const ms=[...new Set(RECS.map(r=>r.workDate.slice(0,7)).concat([TODAY.slice(0,7)]))].sort().reverse();
-  s.innerHTML=ms.map(m=>'<option value="'+m+'">'+MONF[+m.slice(5)-1]+' '+(+m.slice(0,4)+543)+'</option>').join('');s.value=month;s.onchange=()=>{month=s.value;go(tab);};}
+  s.innerHTML=ms.map(m=>'<option value="'+m+'">'+MONF[+m.slice(5)-1]+' '+(+m.slice(0,4)+543)+'</option>').join('');s.value=month;s.onchange=()=>{setMonth(s.value);};}
 const SYNC_URL=(window.APP_CONFIG&&window.APP_CONFIG.SYNC_URL)||'';let LIVE=false,liveAt=null;
 function loadLive(){if(!SYNC_URL||sampleOn())return;LIVE=false;demoBar();const n=new Date(),from=dk(new Date(n.getFullYear(),n.getMonth()-11,1));
   fetch(SYNC_URL+'?op=list&app=sales&from='+from).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw 0;if(sampleOn())return;RECS=j.list.map(o=>({id:o.id,ts:o.ts||o.savedAt||'',rep:o.nick,full:o.name||repOf(o.nick).full,region:repOf(o.nick).region||o.region||'',workDate:o.workDate,hospital:o.hospital,what:o.what||'',detail:o.detail||'',help:o.help||'',photos:o.photos||[],lateDays:+o.lateDays||0,warn:mkWarn(o,o.workDate),locAt:o.locWarn?o.locWarn.at:'',notes:o.notes||[]}));LIVE=true;kpBellPaint();liveAt=new Date();months();demoBar();go(tab);})
