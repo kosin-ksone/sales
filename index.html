@@ -194,7 +194,7 @@
     <div class="goldline"></div>
     <p>เลือกชื่อของคุณเพื่อเริ่ม</p>
     <div id="namelist"></div>
-    <div class="ver"><b>v2.14</b> · 25 พ.ย. 69</div>
+    <div class="ver"><b>v2.15</b> · 9 ธ.ค. 69</div>
   </div>
 
   <!-- ========== APP ========== -->
@@ -276,24 +276,24 @@
 
       <div class="hidden" id="extraCard"><div id="extraFields"></div></div>
 
-      <div class="ver"><b>v2.14</b> · 25 พ.ย. 69</div>
+      <div class="ver"><b>v2.15</b> · 9 ธ.ค. 69</div>
     </div>
 
     <!-- ========== แพลนงาน ========== -->
     <div class="body hidden" id="tabPlan">
       <div id="planBody"></div>
-      <div class="ver"><b>v2.14</b> · 25 พ.ย. 69</div>
+      <div class="ver"><b>v2.15</b> · 9 ธ.ค. 69</div>
     </div>
 
     <!-- ========== รายงานของฉัน ========== -->
     <div class="body hidden" id="tabMine">
       <div id="mineBody"></div>
-      <div class="ver"><b>v2.14</b> · 25 พ.ย. 69</div>
+      <div class="ver"><b>v2.15</b> · 9 ธ.ค. 69</div>
     </div>
 
     <div class="body hidden" id="tabTech">
       <div id="techBody"></div>
-      <div class="ver"><b>v2.14</b> · 25 พ.ย. 69</div>
+      <div class="ver"><b>v2.15</b> · 9 ธ.ค. 69</div>
     </div>
 
     <div class="bar" id="reportBar">
@@ -315,10 +315,11 @@
     <div class="big">✓</div>
     <h2>บันทึกรายงานเรียบร้อย</h2>
     <p id="okMsg">ขอบคุณค่ะ</p>
+    <div id="okSync" style="margin:12px auto;max-width:300px;font-size:14px;text-align:center"></div>
     <button class="send navy" style="max-width:280px;margin:0 auto" onclick="newReport()">+ บันทึกเพิ่ม (วันเดียวกัน)</button>
     <button class="send ghost" style="max-width:280px;margin:10px auto 0" onclick="goMine()">ดูรายงานของฉัน</button>
     <button class="send ghost" style="max-width:280px;margin:10px auto 0" onclick="printReport()">แชร์รายงานนี้</button>
-    <div class="ver"><b>v2.14</b> · 25 พ.ย. 69</div>
+    <div class="ver"><b>v2.15</b> · 9 ธ.ค. 69</div>
   </div>
 
   <div id="toast" class="toast"></div>
@@ -868,7 +869,7 @@ function done(msg){
   var btn=document.getElementById('sendBtn'); btn.disabled=false; btn.innerHTML=IC.send+'บันทึกรายงานวันนี้';
   document.getElementById('app').classList.add('hidden');
   document.getElementById('okMsg').textContent=msg;
-  document.getElementById('okScreen').classList.remove('hidden');
+  document.getElementById('okScreen').classList.remove('hidden'); setTimeout(okSyncPaint,30);
   window.scrollTo(0,0);
 }
 
@@ -1255,7 +1256,7 @@ function bkRow(){ setTimeout(syncBadge,50); return '<button type="button" onclic
 var BK_APP='sales', BK_KEYS=['kosin_sales_reports','kosin_sales_plans','kosin_sales_trainees','kosin_sales_me'];
 function bkName(){ try{ return (me&&me.full)||'เซล'; }catch(e){ return ''; } }
 /* ===== ส่งเข้าระบบกลาง sales.kosin (Dashboard เห็น) — เข้าคิวในเครื่องก่อน ส่งไม่ผ่าน (ไม่มีเน็ต) จะลองใหม่เอง ===== */
-var SYNC_URL=(window.APP_CONFIG&&!window.APP_CONFIG.TRIAL&&window.APP_CONFIG.SYNC_URL)||'', SY_DB=null, syBusy=false, syErr=false, syManual=false;
+var SYNC_URL=(window.APP_CONFIG&&!window.APP_CONFIG.TRIAL&&window.APP_CONFIG.SYNC_URL)||'', SY_DB=null, syBusy=false, syErr=false, syManual=false, syFresh=false;
 /* ===== 🔔 ข้อความจาก KOSIE (ดึงจากระบบ · ไม่ใช้อีเมล) ===== */
 var BELL=[],bellAt=0;
 function bellSeen(){try{return localStorage.getItem('kosie_seen_sales')||''}catch(e){return ''}}
@@ -1278,21 +1279,22 @@ setInterval(function(){if(document.visibilityState==='visible')bellPull();},6000
 
 function syDb(){ return SY_DB||(SY_DB=new Promise(function(res,rej){ var q=indexedDB.open('kosin_sync_'+SY_APP,1); q.onupgradeneeded=function(){ q.result.createObjectStore('q',{keyPath:'k',autoIncrement:true}); }; q.onsuccess=function(){ res(q.result); }; q.onerror=function(){ rej(q.error); }; })); }
 function syAll(db){ return new Promise(function(res){ var a=[], c=db.transaction('q').objectStore('q').openCursor(); c.onsuccess=function(){ var x=c.result; if(x){ a.push(x.value); x.continue(); } else res(a); }; c.onerror=function(){ res(a); }; }); }
-function syncPush(o){ if(!SYNC_URL) return; o.app=SY_APP; if(o.rec){ o.rec=JSON.parse(JSON.stringify(o.rec)); delete o.rec.thumbs; delete o.rec.photos; }
+function syncPush(o){ if(!SYNC_URL) return; o.app=SY_APP; syFresh=true; if(o.rec){ o.rec=JSON.parse(JSON.stringify(o.rec)); delete o.rec.thumbs; delete o.rec.photos; }
   syDb().then(function(db){ var t=db.transaction('q','readwrite'); t.objectStore('q').add(o); t.oncomplete=function(){ syncFlush(); }; }).catch(function(){}); }
 /* v-qfix 8 ธ.ค. 69: ใบที่ส่งไม่ผ่านไม่บล็อกใบอื่น · ครบ 3 ครั้งส่งแบบไม่มีรูป (รูปยังอยู่ในเครื่อง) · เก็บ error ไว้โชว์ */
 function syFail(db,it,err,next){ try{ localStorage.setItem('kosin_sync_lasterr',new Date().toLocaleString('th-TH')+' · '+String(err).slice(0,160)); }catch(e){} it.fails=(it.fails||0)+1; if(it.fails>=3&&it.photos&&it.photos.add&&it.photos.add.length){ it.photos={add:[]}; it.nophoto=1; } try{ var t=db.transaction('q','readwrite'); t.objectStore('q').put(it); t.oncomplete=next; t.onerror=next; }catch(e){ next(); } }
 function syncFlush(){ if(!SYNC_URL||syBusy) return; syBusy=true;
   syDb().then(function(db){ return syAll(db).then(function(items){
-    var stop=function(e){ syBusy=false; syErr=!!e; syncBadge(); if(!e&&items.length) syPop('✅ ส่งเข้าระบบเรียบร้อย','รายงานเข้าระบบบริษัทแล้ว '+items.length+' รายการ<br>Dashboard เห็นแล้ว'); else if(e&&syManual) syPop('⚠️ ยังส่งไม่สำเร็จ','เช็กเน็ตแล้วกด ส่งตอนนี้ อีกครั้ง<br>(รายงานยังอยู่ในเครื่อง ไม่หาย)'); syManual=false; };
-    var el=document.getElementById('syncInfo'), show=function(i){ if(el&&items.length) el.innerHTML='<span class="syBlink">⏳ กำลังส่งเข้าระบบ '+(i+1)+'/'+items.length+' … รอสักครู่ (รูปเยอะจะนานหน่อย)</span>'; };
+    var stop=function(e){ syBusy=false; syErr=!!e; syncBadge(); if(!e&&items.length) syPop('✅ บันทึกเข้าระบบแล้ว','รายงานเข้าระบบบริษัทแล้ว '+items.length+' รายการ<br>Dashboard เห็นแล้ว'); else if(e&&(syManual||syFresh)) syPop('⚠️ ยังไม่เข้าระบบ','รายงานบันทึกไว้ในเครื่องแล้ว ไม่หาย<br>เช็กเน็ตแล้วกด <b>ส่งตอนนี้</b> อีกครั้ง'); syManual=false; syFresh=false; };
+    var el=document.getElementById('syncInfo'), show=function(i){ okSyncPaint(); if(el&&items.length) el.innerHTML='<span class="syBlink">⏳ กำลังส่งเข้าระบบ '+(i+1)+'/'+items.length+' … รอสักครู่ (รูปเยอะจะนานหน่อย)</span>'; };
     var fails=0, step=function(i){ if(i>=items.length) return stop(fails?1:0); var it=items[i]; show(i);
       fetch(SYNC_URL,{method:'POST',body:JSON.stringify(it),headers:{'Content-Type':'text/plain;charset=utf-8'}}).then(function(r){ return r.json(); }).then(function(j){
         if(j&&(j.ok||['notfound','app','op'].indexOf(j.err)>=0)){ var t=db.transaction('q','readwrite'); t.objectStore('q').delete(it.k); t.oncomplete=function(){ step(i+1); }; } else syFail(db,it,(j&&j.err)||'ตอบกลับผิดรูปแบบ',function(){ fails++; step(i+1); }); }).catch(function(e){ syFail(db,it,String(e&&e.message||e),function(){ fails++; step(i+1); }); }); };
     step(0); }); }).catch(function(){ syBusy=false; }); }
 /* ป๊อปอัปยืนยันส่งเข้าระบบ (บาสขอ 27 ต.ค. 69) */
 function syPop(t,m){ var o=document.createElement('div'); o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:99999;padding:24px'; o.innerHTML='<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="font-size:19px;font-weight:800;margin-bottom:8px">'+t+'</div><div style="font-size:14.5px;color:#555;line-height:1.6">'+m+'</div><button style="margin-top:16px;border:0;border-radius:10px;padding:11px 28px;font-size:15px;font-weight:700;background:#5A3E2B;color:#fff">ตกลง</button></div>'; o.onclick=function(){ o.remove(); }; document.body.appendChild(o); }
-function syncBadge(){ var el=document.getElementById('syncInfo'); if(!el||!SYNC_URL) return; syDb().then(syAll).then(function(a){ el.innerHTML=a.length?'⏳ รอส่งเข้าระบบ '+a.length+' รายการ (ต่อเน็ตแล้วจะส่งเอง) · <a href="#" onclick="syManual=true;syncFlush();return false">ส่งตอนนี้</a>'+(syErr?'<br><span style="color:#C53030">ส่งไม่สำเร็จ — เช็กเน็ตแล้วกด ส่งตอนนี้ อีกครั้ง<br><small>'+esc((function(){try{return localStorage.getItem('kosin_sync_lasterr')||'';}catch(e){return '';}})())+'</small></span>':''):'✅ ส่งเข้าระบบครบแล้ว'; }).catch(function(){}); }
+function okSyncPaint(){ var o=document.getElementById('okSync'); if(!o||!SYNC_URL) return; if(syBusy){ o.innerHTML='<span class="syBlink">⏳ กำลังบันทึกเข้าระบบ… รอสักครู่</span>'; return; } syDb().then(syAll).then(function(a){ o.innerHTML=a.length?'<div style="color:#B42318;font-weight:700">⚠️ ยังไม่เข้าระบบ '+a.length+' รายการ (อยู่ในเครื่อง ไม่หาย)</div><button type="button" onclick="syManual=true;syncFlush()" style="margin-top:8px;border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:700;background:#0B1F4D;color:#fff">📤 บันทึกเข้าระบบตอนนี้</button>':'<div style="color:#2E7D32;font-weight:700">✅ บันทึกเข้าระบบแล้ว · Dashboard เห็นแล้ว</div>'; }).catch(function(){}); }   /* 9 ธ.ค. 69 พี่ฝนขอ แจ้งว่าเข้าระบบแล้ว + ปุ่มกดส่งเอง */
+function syncBadge(){ okSyncPaint(); var el=document.getElementById('syncInfo'); if(!el||!SYNC_URL) return; syDb().then(syAll).then(function(a){ el.innerHTML=a.length?'⏳ รอส่งเข้าระบบ '+a.length+' รายการ (ต่อเน็ตแล้วจะส่งเอง) · <a href="#" onclick="syManual=true;syncFlush();return false">ส่งตอนนี้</a>'+(syErr?'<br><span style="color:#C53030">ส่งไม่สำเร็จ — เช็กเน็ตแล้วกด ส่งตอนนี้ อีกครั้ง<br><small>'+esc((function(){try{return localStorage.getItem('kosin_sync_lasterr')||'';}catch(e){return '';}})())+'</small></span>':''):'✅ ส่งเข้าระบบครบแล้ว'; }).catch(function(){}); }
 if(SYNC_URL){ window.addEventListener('online',syncFlush); setInterval(syncFlush,60000); setTimeout(function(){ syBackfill(); syncFlush(); },1500); }
 var SY_APP='sales';
 function syBackfill(){ try{ if(localStorage.getItem('kosin_sales_sync_bf1')) return; loadMy().forEach(function(r){ if(!r.id) return; syncPush({op:'upsert',rec:r,photos:{add:(r.thumbs||[]).filter(Boolean)}}); }); localStorage.setItem('kosin_sales_sync_bf1','1'); }catch(e){} }
@@ -1467,10 +1469,34 @@ function sundayStart(dstr){ var x=dstr?new Date(dstr+(dstr.length===10?'T00:00:0
 function loadPlans(){try{return JSON.parse(localStorage.getItem('kosin_sales_plans')||'{}');}catch(e){return{};}}
 function savePlans(p){localStorage.setItem('kosin_sales_plans',JSON.stringify(p));}
 function myPlan(ws){var a=loadPlans();return (a[me.nick]&&a[me.nick][ws])||{};}
-function autoSavePlan(ws){   // เซฟอัตโนมัติ
-  if(CFG.SUBMIT_URL){ fetch(CFG.SUBMIT_URL,{method:'POST',body:JSON.stringify({action:'plan',nick:me.nick,name:me.full,email:me.email,region:me.region,weekStart:ws,plan:myPlan(ws)}),headers:{'Content-Type':'text/plain;charset=utf-8'}}).catch(function(){}); }
-}
-function renderPlan(){ if(planView==='month') renderPlanMonth(); else renderPlanWeek(); }
+/* ===== 9 ธ.ค. 69 แพลนเก็บเข้าระบบ (เดิมอยู่แค่ในเครื่อง หาย/ไม่เสถียร · พรพุฒิแจ้ง) · พิมพ์แล้วเซฟเอง + ปุ่ม 💾 บันทึกแพลนเข้าระบบ · เปิดแท็บดึงของในระบบมาด้วย ===== */
+var PLAN_AT_KEY='kosin_sales_plan_at', planPullAt=0, planBusy=false;
+function planAt(){ try{ return JSON.parse(localStorage.getItem(PLAN_AT_KEY)||'{}')[me.nick]||{}; }catch(e){ return {}; } }
+function planAtSet(ws,t,d){ var a={}; try{ a=JSON.parse(localStorage.getItem(PLAN_AT_KEY)||'{}'); }catch(e){} a[me.nick]=a[me.nick]||{}; a[me.nick][ws]={t:t,d:d?1:0}; localStorage.setItem(PLAN_AT_KEY,JSON.stringify(a)); }
+function planPush(ws,keep){ if(!SYNC_URL||!me||!me.full) return Promise.resolve(false); var x=planAt()[ws], t=(x&&x.t)||Date.now();
+  return fetch(SYNC_URL,{method:'POST',keepalive:!!keep,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({app:'sales',op:'myplan',who:me.full,nick:me.nick,ws:ws,plan:myPlan(ws),at:t})})
+    .then(function(r){ return r.json(); }).then(function(j){ if(!j||!j.ok) throw 0; var y=planAt()[ws]; if(y&&y.t===t) planAtSet(ws,t,0); planBadge(); return true; })
+    .catch(function(){ planBadge(); return false; }); }
+function planDirty(){ var a=planAt(); return Object.keys(a).filter(function(w){ return a[w].d; }); }
+function planFlush(keep){ return Promise.all(planDirty().map(function(w){ return planPush(w,keep); })).then(function(v){ return v.every(Boolean); }); }
+function autoSavePlan(ws){ planAtSet(ws,Date.now(),1); planBadge(); clearTimeout(autoSavePlan.t); autoSavePlan.t=setTimeout(function(){ planFlush(); },1500); }
+function planBadge(){ var el=document.getElementById('planSync'); if(!el) return; if(!SYNC_URL){ el.innerHTML=''; return; } var n=planDirty().length;
+  el.innerHTML=planBusy?'<span class="syBlink">⏳ กำลังบันทึกแพลนเข้าระบบ…</span>':n?'<span style="color:#B42318;font-weight:700">⚠️ แพลนยังไม่เข้าระบบ '+n+' สัปดาห์ (อยู่ในเครื่อง ไม่หาย) — กดปุ่มด้านล่าง</span>':'<span style="color:#2E7D32;font-weight:700">✅ แพลนอยู่ในระบบแล้ว · แก้ได้ แตะวันที่ในปฏิทิน</span>'; }
+function planSaveNow(){ var a=document.activeElement; if(a&&a.dataset&&a.dataset.pk&&a.onchange) a.onchange();
+  var b=document.getElementById('planSaveBtn'); planBusy=true; planBadge(); if(b){ b.disabled=true; b.classList.add('busy-blink'); b.textContent='กำลังบันทึก…'; }
+  var ws=planSunday||sundayStart(), x=planAt()[ws]; if(!x) planAtSet(ws,Date.now(),1);
+  planFlush().then(function(ok){ planBusy=false; planBadge(); if(b){ b.disabled=false; b.classList.remove('busy-blink'); b.textContent='💾 บันทึกแพลนเข้าระบบ'; }
+    syPop(ok?'✅ บันทึกแพลนเข้าระบบแล้ว':'⚠️ ยังไม่เข้าระบบ', ok?'แพลนของคุณอยู่ในระบบบริษัทแล้ว<br>ต้องแก้ แตะวันที่ในปฏิทิน แก้แล้วกดบันทึกอีกครั้ง':'แพลนบันทึกไว้ในเครื่องแล้ว ไม่หาย<br>เช็กเน็ตแล้วกดบันทึกอีกครั้ง'); }); }
+function planPull(force){ if(!SYNC_URL||!me||!me.full||(!force&&Date.now()-planPullAt<60000)) return; planPullAt=Date.now();
+  fetch(SYNC_URL+'?op=myplan&who='+encodeURIComponent(me.full)).then(function(r){ return r.json(); }).then(function(j){ if(!j||!j.ok) return;
+    var A=loadPlans(), mine=A[me.nick]=A[me.nick]||{}, at=planAt(), ch=0, sv=j.plans||{};
+    Object.keys(sv).forEach(function(w){ var x=at[w]; if(x&&x.d) return; if(!x||sv[w].at>x.t){ mine[w]=sv[w].plan||{}; planAtSet(w,sv[w].at,0); ch=1; } });
+    var lim=dkey(new Date(Date.now()-120*864e5));
+    Object.keys(mine).forEach(function(w){ if(!sv[w]&&w>=lim&&Object.keys(mine[w]||{}).length&&!(at[w]&&at[w].d)){ planAtSet(w,Date.now(),1); } });   /* แพลนเก่าในเครื่องที่ยังไม่เคยเข้าระบบ */
+    if(ch) savePlans(A); planFlush();
+    var f=document.activeElement; var tp=document.getElementById('tabPlan'); if(ch&&tp&&!tp.classList.contains('hidden')&&!(f&&f.dataset&&f.dataset.pk)) renderPlan(); else planBadge(); }).catch(function(){}); }
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState!=='hidden'||!me) return; var a=document.activeElement; if(a&&a.dataset&&a.dataset.pk&&a.onchange) a.onchange(); planFlush(true); });
+function renderPlan(){ if(planView==='month') renderPlanMonth(); else renderPlanWeek(); planPull(); }
 /* ===== โหลดแพลน (จ–อา) — เซลกดเองแล้วส่งเมลปลายทางเอง ===== */
 function slotsOf(v){ if(!v) return {}; if(Array.isArray(v)) return v.length?{'เช้า':v.join(', ')}:{}; return v; }
 function planOfDay(k){ var a=(loadPlans()[me.nick])||{}; return slotsOf((a[sundayStart(k)]||{})[k]); }
@@ -1644,8 +1670,9 @@ function renderPlanMonth(){
     h+='<div class="mcell" data-dk="'+dk+'" style="cursor:pointer;border:'+(dk===tk?'1.5px solid var(--brand)':'0.5px solid var(--line)')+';border-radius:8px;min-height:46px;padding:3px;'+bg+'"><div style="font-size:11px;font-weight:600;'+(di.off?'color:var(--danger)':'')+'">'+dn+'</div>'+(c?'<div style="font-size:9px;color:var(--brand);margin-top:2px">📍'+c+'</div>':'')+'</div>';
   }
   h+='</div><div style="font-size:10.5px;color:var(--mut);margin-top:10px;text-align:center">แตะวันเพื่อดู/แก้แพลน · 🔵 มีแพลน · 🔴 วันหยุด</div>';
+  h+='<div id="planSync" style="font-size:13px;margin:10px 0 6px;text-align:center"></div><button class="send" id="planSaveBtn" type="button" onclick="planSaveNow()" style="margin-bottom:6px">💾 บันทึกแพลนเข้าระบบ</button>';
   var tw=sundayStart(); h+=planDlButtons(tw,addDays(tw,7),'แพลนสัปดาห์นี้','แพลนสัปดาห์หน้า');
-  document.getElementById('planBody').innerHTML=h;
+  document.getElementById('planBody').innerHTML=h; planBadge();
   [].forEach.call(document.querySelectorAll('#planBody [data-mnav]'),function(b){b.onclick=function(){var d=new Date(planMonth+'T00:00:00');d.setMonth(d.getMonth()+parseInt(b.dataset.mnav));planMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';renderPlan();};});
   [].forEach.call(document.querySelectorAll('#planBody .mcell'),function(el){el.onclick=function(){planSunday=sundayStart(el.dataset.dk);planView='week';renderPlan();};});
 }
@@ -1665,10 +1692,11 @@ function renderPlanWeek(){
     ['เช้า','บ่าย'].forEach(function(sl){ h+='<div class="pslot"><span>'+sl+'</span><textarea rows="1" data-pk="'+k+'" data-sl="'+sl+'" placeholder="'+(di.off?'หยุด':'พิมพ์แพลน / ชื่อ รพ.')+'">'+esc(o[sl]||'')+'</textarea></div>'; });
     h+='<input class="phos" list="plHosList" data-pk="'+k+'" placeholder="🔎 ค้นชื่อ รพ. แล้วเลือก → ใส่ให้ช่องเช้า (ว่างค่อยบ่าย)"></div>';
   }
+  h+='<div id="planSync" style="font-size:13px;margin:10px 0 6px;text-align:center"></div><button class="send" id="planSaveBtn" type="button" onclick="planSaveNow()" style="margin-bottom:6px">💾 บันทึกแพลนเข้าระบบ</button>';
   h+=planDlButtons(ws,null,'แพลน อา '+fmt(wsD)+' – ส '+fmt(wEnd));
-  document.getElementById('planBody').innerHTML=h;
+  document.getElementById('planBody').innerHTML=h; planBadge();
   document.getElementById('backCal').onclick=function(){planView='month';renderPlan();};
-  [].forEach.call(document.querySelectorAll('#planBody textarea[data-pk]'),function(t){ var fit=function(){t.style.height='auto';t.style.height=t.scrollHeight+'px';}; fit(); t.oninput=fit; t.onchange=function(){ setPlanSlot(ws,t.dataset.pk,t.dataset.sl,t.value.trim()); }; });
+  [].forEach.call(document.querySelectorAll('#planBody textarea[data-pk]'),function(t){ var fit=function(){t.style.height='auto';t.style.height=t.scrollHeight+'px';}; fit(); t.oninput=function(){ fit(); clearTimeout(t._tm); t._tm=setTimeout(function(){ setPlanSlot(ws,t.dataset.pk,t.dataset.sl,t.value.trim(),1); },700); }; t.onchange=function(){ clearTimeout(t._tm); setPlanSlot(ws,t.dataset.pk,t.dataset.sl,t.value.trim()); }; });
   [].forEach.call(document.querySelectorAll('#planBody input.phos'),function(inp){ hosSuggest(inp,myHosp,allHospSorted); inp.onchange=function(){ var v=inp.value.trim(); if(!v) return;
     var ta=document.querySelector('#planBody textarea[data-pk="'+inp.dataset.pk+'"][data-sl="เช้า"]'); if(ta.value.trim()) ta=document.querySelector('#planBody textarea[data-pk="'+inp.dataset.pk+'"][data-sl="บ่าย"]');
     ta.value=ta.value.trim()?ta.value.trim()+'\n'+v:v; ta.onchange(); ta.oninput(); inp.value=''; }; });
@@ -1703,11 +1731,11 @@ function addPlanHos(h){
   if(a[me.nick][ws][ppDateKey].indexOf(h)<0) a[me.nick][ws][ppDateKey].push(h);
   savePlans(a); autoSavePlan(ws); closePicker(); renderPlan(); toast('บันทึกแล้ว');
 }
-function setPlanSlot(ws,k,sl,v){
+function setPlanSlot(ws,k,sl,v,quiet){
   var a=loadPlans(); a[me.nick]=a[me.nick]||{}; a[me.nick][ws]=a[me.nick][ws]||{};
   var o=slotsOf(a[me.nick][ws][k]); o=Object.assign({},o); if(v) o[sl]=v; else delete o[sl];
   if(o['เช้า']||o['บ่าย']) a[me.nick][ws][k]=o; else delete a[me.nick][ws][k];
-  savePlans(a); autoSavePlan(ws); toast('บันทึกแล้ว');
+  savePlans(a); autoSavePlan(ws); if(!quiet) toast('บันทึกแล้ว');
 }
 function rmPlanHos(k,idx){
   var a=loadPlans(), ws=planSunday;
